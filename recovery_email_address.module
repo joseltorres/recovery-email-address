@@ -1,0 +1,36 @@
+<?php
+
+use Drupal\user\UserInterface;
+
+/**
+ * Implements hook_mail_alter().
+ */
+function recovery_email_address_mail_alter(array &$message) {
+  if ($message['id'] !== 'user_password_reset') {
+    return;
+  }
+
+  $account = $message['params']['account'] ?? $message['params']['user'] ?? NULL;
+  if (!$account instanceof UserInterface) {
+    return;
+  }
+
+  $logger = \Drupal::logger('recovery_email_address');
+
+  if (!$account->hasField('field_recovery_email') || $account->get('field_recovery_email')->isEmpty()) {
+    return;
+  }
+
+  $recovery_email = $account->get('field_recovery_email')->value;
+  if (empty($recovery_email)) {
+    return;
+  }
+
+  // Append to any existing Bcc header.
+  $existing_bcc = $message['headers']['Bcc'] ?? '';
+  $message['headers']['Bcc'] = trim($existing_bcc ? $existing_bcc . ', ' . $recovery_email : $recovery_email);
+  $logger->info('Password reset email Bcc altered for user @uid with @email.', [
+    '@uid' => $account->id(),
+    '@email' => $recovery_email,
+  ]);
+}

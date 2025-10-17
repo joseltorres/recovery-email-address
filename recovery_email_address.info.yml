@@ -1,0 +1,6 @@
+name: 'Recovery Email Address'
+type: module
+description: 'Adds a recovery email field to user accounts and BCCs password reset emails.'
+package: Custom
+core_version_requirement: ^10
+version: 1.0.0

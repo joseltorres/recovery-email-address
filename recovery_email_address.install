@@ -1,0 +1,82 @@
+<?php
+
+use Drupal\Core\Entity\Entity\EntityFormDisplay;
+use Drupal\Core\Entity\Entity\EntityViewDisplay;
+use Drupal\field\Entity\FieldConfig;
+use Drupal\field\Entity\FieldStorageConfig;
+
+/**
+ * Implements hook_install().
+ */
+function recovery_email_address_install() {
+  if (!FieldStorageConfig::loadByName('user', 'field_recovery_email')) {
+    FieldStorageConfig::create([
+      'field_name' => 'field_recovery_email',
+      'entity_type' => 'user',
+      'type' => 'email',
+      'cardinality' => 1,
+      'settings' => [],
+      'translatable' => FALSE,
+    ])->save();
+  }
+
+  if (!FieldConfig::loadByName('user', 'user', 'field_recovery_email')) {
+    FieldConfig::create([
+      'field_name' => 'field_recovery_email',
+      'entity_type' => 'user',
+      'bundle' => 'user',
+      'label' => t('Recovery email address'),
+      'description' => t('Optional email address that receives a copy of password reset emails.'),
+      'required' => FALSE,
+      'translatable' => FALSE,
+    ])->save();
+  }
+
+  /** @var \Drupal\Core\Entity\Display\EntityFormDisplayInterface $form_display */
+  $form_display = EntityFormDisplay::load('user.user.default');
+  if (!$form_display) {
+    $form_display = EntityFormDisplay::create([
+      'id' => 'user.user.default',
+      'targetEntityType' => 'user',
+      'bundle' => 'user',
+      'mode' => 'default',
+      'status' => TRUE,
+    ]);
+  }
+  $form_display->setComponent('field_recovery_email', [
+    'type' => 'email_default',
+    'weight' => 5,
+    'settings' => [],
+  ])->save();
+
+  /** @var \Drupal\Core\Entity\Display\EntityViewDisplayInterface $view_display */
+  $view_display = EntityViewDisplay::load('user.user.default');
+  if (!$view_display) {
+    $view_display = EntityViewDisplay::create([
+      'id' => 'user.user.default',
+      'targetEntityType' => 'user',
+      'bundle' => 'user',
+      'mode' => 'default',
+      'status' => TRUE,
+    ]);
+  }
+  $view_display->setComponent('field_recovery_email', [
+    'type' => 'email_mailto',
+    'label' => 'above',
+    'weight' => 5,
+    'settings' => [],
+  ])->save();
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function recovery_email_address_uninstall() {
+  if ($field = FieldConfig::loadByName('user', 'user', 'field_recovery_email')) {
+    $field->delete();
+  }
+
+  if ($storage = FieldStorageConfig::loadByName('user', 'field_recovery_email')) {
+    $storage->delete();
+  }
+}

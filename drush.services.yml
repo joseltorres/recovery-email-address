@@ -1,0 +1,5 @@
+services:
+  recovery_email_address.commands:
+    class: Drupal\recovery_email_address\Commands\RecoveryEmailAddressCommands
+    tags:
+      - { name: drush.command }
